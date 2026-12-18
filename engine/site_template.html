@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230f1623%22/%3E%3Cpath d=%22M10 33 32 14l22 19%22 fill=%22none%22 stroke=%22%236ea8fe%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M17 31v19h30V31%22 fill=%22%236ea8fe%22/%3E%3Crect x=%2228%22 y=%2238%22 width=%228%22 height=%2212%22 rx=%221.5%22 fill=%22%230f1623%22/%3E%3Ccircle cx=%2249%22 cy=%2217%22 r=%226%22 fill=%22%23f5c542%22/%3E%3C/svg%3E">
+<title>Wrocław rent / Аренда во Вроцлаве</title>
+<style>
+  :root { color-scheme: dark; --bg:#12151a; --panel:#1b2028; --panel2:#232a35; --line:#2f3846; --text:#e6e9ee;
+          --muted:#98a2b3; --ok:#4cc38a; --warn:#e5a63b; --accent:#6ea8fe; --star:#f5c542; --bad:#e5645b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 16px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  h1 { font-size:18px; margin:0 12px 0 0; }
+  .meta { color:var(--muted); font-size:12px; }
+  button, select, input[type=text], input[type=number] { background:var(--panel2); color:var(--text); border:1px solid var(--line);
+          border-radius:8px; padding:6px 10px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tab[aria-selected=true] { background:var(--accent); color:#0b1220; border-color:var(--accent); font-weight:600; }
+  .filters { margin-top:8px; } .filters label { display:inline-flex; gap:5px; align-items:center; color:var(--muted); font-size:13px; }
+  main { max-width:980px; margin:0 auto; padding:14px 16px 60px; }
+  h2 { font-size:15px; color:var(--muted); font-weight:600; margin:22px 0 8px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0; display:grid;
+          grid-template-columns:1fr auto; gap:6px 12px; }
+  .card.gone { opacity:.75; border-style:dashed; }
+  .price { font-size:20px; font-weight:700; } .czynsz { color:var(--muted); font-size:13px; font-weight:400; }
+  .score { background:var(--panel2); border-radius:999px; padding:1px 9px; font-size:12px; color:var(--muted); margin-left:8px; }
+  .where { color:var(--text); } .facts { color:var(--muted); font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; grid-column:1 / -1; }
+  .chip { font-size:12px; border-radius:999px; padding:1px 9px; border:1px solid var(--line); }
+  .chip.ok { color:var(--ok); border-color:#2c6b4f; } .chip.weak { color:var(--ok); border-style:dashed; }
+  .chip.unk { color:var(--warn); border-color:#7a5a1d; } .chip.north { color:var(--accent); border-color:#2f5a9a; }
+  .links { grid-column:1 / -1; font-size:13px; display:flex; flex-wrap:wrap; gap:4px 14px; }
+  a { color:var(--accent); } .snippet { grid-column:1 / -1; color:var(--muted); font-size:13px; }
+  .star { font-size:22px; line-height:1; padding:4px 9px; background:transparent; border-color:transparent; color:var(--muted); }
+  .star[aria-pressed=true] { color:var(--star); } .note { grid-column:1 / -1; width:100%; }
+  .empty { color:var(--muted); padding:30px 0; text-align:center; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .actions { display:flex; gap:2px; align-items:flex-start; }
+  .del { font-size:16px; line-height:1; padding:6px 8px; background:transparent; border-color:transparent; color:var(--muted); }
+  .del:hover { color:var(--bad); border-color:var(--bad); }
+  .restore { grid-column:1 / -1; justify-self:start; }
+  .newtag { background:var(--accent); color:#0b1220; font-size:11px; font-weight:700; border-radius:6px; padding:1px 6px; margin-right:6px; vertical-align:middle; }
+  .stale { color:var(--bad); }
+  .oldtag { background:#ffb020; color:#1a1200; font-weight:700; border-radius:4px; padding:1px 6px; }
+  .params { margin:8px 0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); }
+  .ptitle { margin:0 0 4px; font-size:15px; }
+  .optchip { border-radius:999px; padding:4px 12px; background:transparent; color:var(--text); border:1px solid var(--line); cursor:pointer; }
+  .optchip[aria-pressed="true"] { background:var(--accent); color:#04121f; border-color:var(--accent); font-weight:600; }
+  .popts { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
+  .params .primary { padding:8px 18px; font-size:15px; }
+  .needsrun .primary { box-shadow:0 0 0 3px #ffb02088; }
+  .prow { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:8px 0; }
+  .pf { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); }
+  .primary { background:var(--accent); color:#04121f; font-weight:700; }
+  .primary:disabled { opacity:.6; cursor:progress; } progress { width:100%; height:8px; margin-top:6px; }
+  .pgh { margin-top:8px; font-size:13px; }
+  .snipbar { grid-column:1 / -1; display:flex; gap:10px; align-items:center; font-size:12px; }
+  .snipbar button { padding:2px 9px; font-size:12px; }
+  .translated { color:var(--text); }
+  #toasts { position:fixed; right:14px; bottom:14px; display:flex; flex-direction:column; gap:8px; z-index:20; max-width:min(380px, 92vw); }
+  .toast { background:var(--panel2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:9px 12px; box-shadow:0 4px 18px #0008; display:flex; gap:10px; align-items:flex-start; }
+  .toast.ok { border-left-color:var(--ok); } .toast.err { border-left-color:var(--bad); }
+  .toast button { margin-left:auto; padding:0 6px; background:transparent; border-color:transparent; color:var(--muted); }
+  .gonetag { color:var(--bad); font-size:12px; }
+  @media print { header, .toolbar, .star, .filters { display:none !important; } body { background:#fff; color:#000; }
+                 .card { border-color:#999; background:#fff; } a { color:#000; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1 id="t-title"></h1>
+    <button class="tab" id="tab-all" role="tab" aria-selected="true"></button>
+    <button class="tab" id="tab-fav" role="tab" aria-selected="false"></button>
+    <button class="tab" id="tab-del" role="tab" aria-selected="false"></button>
+    <span style="flex:1"></span>
+    <label class="meta" for="lang"><span id="t-lang"></span></label>
+    <select id="lang"><option value="ru">RU</option><option value="en">EN</option></select>
+  </div>
+  <div class="meta" id="meta" role="status" aria-live="polite"></div>
+  <div id="paramsBox"></div>
+  <div class="row filters" id="filters">
+    <input type="text" id="q" size="16">
+    <select id="src"></select>
+    <label><input type="checkbox" id="f-new"><span id="t-new"></span></label>
+    <label><input type="checkbox" id="f-north"><span id="t-north"></span></label>
+    <select id="sort"></select>
+  </div>
+</header>
+<main id="main"></main>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+"use strict";
+let DATA = JSON.parse(document.getElementById("data").textContent);
+const FAV_KEY = "wroclaw-rent-favs-v1";
+const LANG_KEY = "wroclaw-rent-lang";
+
+const T = {
+  ru: { title:"Аренда во Вроцлаве", all:"Варианты", fav:"Избранное", lang:"Язык", search:"Поиск: район, улица…", allsrc:"Все площадки",
+        max:"до, zł", north:"север/СВ", green:"сад/терраса", park:"парковка", ac:"кондиционер подтверждён",
+        newOnly:"только новые", newTag:"НОВОЕ", stale:"не подтверждено с", checked:"проверено", newCount:"новых",
+        s_score:"Сначала подходящие", s_price:"Дешевле", s_new:"Новее",
+        secA:"Минимум подтверждён: {n}+ комнаты и отдельная кухня", secB:"Кухня или число комнат не указаны: проверьте вручную",
+        updated:"Обновлено", shown:"показано", of:"из", czynsz:"czynsz", rooms:"комн.", floor:"эт.", ground:"партер", unknown:"не указано",
+        also:"также на", open:"Открыть", fromtext:"по тексту объявления, не из анкеты", empty:"Ничего не найдено", favEmpty:"Пока пусто: нажмите ★ у варианта",
+        tr:"Перевести", trOrig:"Показать оригинал", trBusy:"Перевожу…", trGoogle:"в Google", trFail:"Не удалось перевести", trNoApi:"Встроенный перевод есть только в свежем Chrome: используйте ссылку «в Google».", close:"Закрыть",
+        note:"Комментарий", del:"Удалённые", delbtn:"Удалить вариант", restore:"Вернуть", delEmpty:"Удалённых нет", clearDel:"Очистить корзину",
+        delHint:"Удалённые варианты скрыты из списка и из избранного. Они не вернутся при обновлении страницы, пока вы их не вернёте здесь. Письма это не фильтрует.",
+        delConfirm:"Удалить из корзины навсегда? Вариант снова появится в списке, если он ещё в выдаче.", copy:"Копировать список", dl:"Скачать JSON", imp:"Импорт JSON", print:"Печать", copied:"Скопировано", gone:"нет в текущей выдаче (снято или изменилось)",
+        impok:"Импортировано", imperr:"Не удалось прочитать файл", addfav:"В избранное", delfav:"Убрать из избранного", flat:"квартира", house:"дом", posted:"размещено",
+        pTitle:"Параметры поиска", pCity:"Город", pRooms:"Комнат не меньше", pMax:"Цена до, zł", pRadius:"Радиус, км", pReq:"Обязательно",
+        pLenient:"Мебель, техника, кухня, лифт: не указанное в объявлении считать подходящим", pReset:"Сбросить к умолчанию", pRun:"Запустить сбор", pRunning:"Идёт сбор…",
+        pApplied:"Фильтр применён к уже собранным данным.", pNeeds:"Нужен новый сбор, изменено", pNeedsRun:"Нажмите «Запустить сбор».",
+        ch_city:"город", ch_radius:"радиус", ch_rooms:"комнат меньше", ch_price:"цена выше", ch_options:"обязательные опции сняты",
+        pCustom:"Показаны результаты вашего поиска от", pBack:"Вернуть данные по умолчанию", pBackDone:"Показаны данные по умолчанию", pBad:"Проверьте параметры: город, комнаты 1–6, цена, радиус",
+        opt_furnished:"мебель", opt_washer:"стиральная машина", opt_dishwasher:"посудомойка", opt_ac:"кондиционер", opt_separate_kitchen:"отдельная кухня",
+        opt_garden:"сад", opt_terrace:"терраса", opt_parking:"парковка", opt_bathtub:"ванна", opt_ground_or_lift:"1 этаж или лифт",
+        ghTitle:"Доступ GitHub для запуска сбора", ghHelp:"Создайте fine-grained токен на github.com/settings/personal-access-tokens: только репозиторий davaynamore/rents, право Actions: Read and write. Токен хранится только в этом браузере.",
+        ghSave:"Сохранить токен", ghDel:"Удалить токен", ghSaved:"Токен сохранён", ghDeleted:"Токен удалён", ghHave:"токен сохранён", ghNone:"токена нет", noToken:"Нет токена GitHub: добавьте его в блоке «Доступ GitHub»",
+        ghBad:"GitHub не принял токен (истёк или неверный)", ghDenied:"Нет доступа: проверьте права токена (Actions: Read and write) и что workflow search.yml есть в ветке main",
+        rQueued:"В очереди", rStep:"Выполняется", rTimeout:"Сбор идёт дольше 50 минут", rFailed:"Сбор завершился ошибкой", rBadData:"Результат сбора имеет неверный формат", rOtherRun:"Результат относится к другому запуску",
+        rNoSave:"Результат показан, но не сохранён в браузере (мало места)", rDone:"Обновлено: найдено {n}, с подтверждённым минимумом {m}", rError:"Сбор не удался",
+        oldFor:"{n} мес. назад", secAn:"Минимум подтверждён: {n}+ комнат", 
+        favHint:"Избранное хранится в этом браузере. Чтобы перенести на другое устройство, скачайте JSON и импортируйте там.",
+        share:"Поделиться поиском", shareCopied:"Ссылка на поиск скопирована", shareManual:"Скопируйте ссылку на поиск:",
+        shareApplied:"Открыт общий поиск: параметры из ссылки применены", shareBad:"Ссылка с параметрами поиска повреждена: параметры не применены" },
+  en: { title:"Wrocław rentals", all:"Listings", fav:"Favourites", lang:"Language", search:"Search: district, street…", allsrc:"All portals",
+        max:"up to, PLN", north:"north / NE", green:"garden / terrace", park:"parking", ac:"A/C confirmed",
+        newOnly:"new only", newTag:"NEW", stale:"not confirmed since", checked:"checked", newCount:"new",
+        s_score:"Best match first", s_price:"Cheapest", s_new:"Newest",
+        secA:"Minimum confirmed: {n}+ rooms and a separate kitchen", secB:"Kitchen or room count not stated: check by hand",
+        updated:"Updated", shown:"shown", of:"of", czynsz:"admin fee", rooms:"rooms", floor:"fl.", ground:"ground", unknown:"not stated",
+        also:"also on", open:"Open", fromtext:"from the ad text, not the form", empty:"Nothing found", favEmpty:"Empty so far: press ★ on a listing",
+        tr:"Translate", trOrig:"Show original", trBusy:"Translating…", trGoogle:"in Google", trFail:"Could not translate", trNoApi:"Built-in translation exists only in recent Chrome: use the 'in Google' link.", close:"Close",
+        note:"Comment", del:"Deleted", delbtn:"Delete listing", restore:"Restore", delEmpty:"Nothing deleted", clearDel:"Empty the bin",
+        delHint:"Deleted listings are hidden from the list and from favourites. They stay hidden after a page update until you restore them here. This does not filter the e-mails.",
+        delConfirm:"Delete from the bin for good? The listing reappears in the list if it is still in the feed.", copy:"Copy list", dl:"Download JSON", imp:"Import JSON", print:"Print", copied:"Copied", gone:"not in the current feed (removed or changed)",
+        impok:"Imported", imperr:"Could not read the file", addfav:"Add to favourites", delfav:"Remove from favourites", flat:"flat", house:"house", posted:"posted",
+        pTitle:"Search parameters", pCity:"City", pRooms:"Rooms at least", pMax:"Price up to, PLN", pRadius:"Radius, km", pReq:"Required",
+        pLenient:"Furniture, appliances, kitchen, lift: treat what the ad does not state as acceptable", pReset:"Reset to defaults", pRun:"Start collection", pRunning:"Collecting…",
+        pApplied:"The filter is applied to the data already collected.", pNeeds:"A new collection is needed, changed", pNeedsRun:"Press 'Start collection'.",
+        ch_city:"city", ch_radius:"radius", ch_rooms:"fewer rooms", ch_price:"higher price", ch_options:"required options removed",
+        pCustom:"Showing your own search results from", pBack:"Back to default data", pBackDone:"Showing the default data", pBad:"Check the parameters: city, rooms 1–6, price, radius",
+        opt_furnished:"furnished", opt_washer:"washing machine", opt_dishwasher:"dishwasher", opt_ac:"air conditioning", opt_separate_kitchen:"separate kitchen",
+        opt_garden:"garden", opt_terrace:"terrace", opt_parking:"parking", opt_bathtub:"bathtub", opt_ground_or_lift:"ground floor or lift",
+        ghTitle:"GitHub access to start a collection", ghHelp:"Create a fine-grained token at github.com/settings/personal-access-tokens: only the davaynamore/rents repository, permission Actions: Read and write. The token stays in this browser only.",
+        ghSave:"Save token", ghDel:"Delete token", ghSaved:"Token saved", ghDeleted:"Token deleted", ghHave:"token saved", ghNone:"no token", noToken:"No GitHub token: add it under 'GitHub access'",
+        ghBad:"GitHub rejected the token (expired or wrong)", ghDenied:"No access: check the token's permission (Actions: Read and write) and that search.yml exists on main",
+        rQueued:"Queued", rStep:"Running", rTimeout:"The collection runs for over 50 minutes", rFailed:"The collection failed", rBadData:"The collection result has a wrong format", rOtherRun:"The result belongs to another run",
+        rNoSave:"Result shown but not saved in the browser (not enough space)", rDone:"Updated: {n} found, {m} with the minimum confirmed", rError:"Collection failed",
+        oldFor:"{n} mo. ago", secAn:"Minimum confirmed: {n}+ rooms", 
+        favHint:"Favourites live in this browser. To move them to another device, download the JSON and import it there.",
+        share:"Share this search", shareCopied:"Search link copied", shareManual:"Copy the search link:",
+        shareApplied:"A shared search was opened: the parameters from the link are applied", shareBad:"The search link is damaged: its parameters were not applied" },
+};
+// feature tags the generator wrote in Russian -> English
+const TAG_EN = { "сад":"garden","терраса":"terrace","парковка":"parking","ванна":"bathtub","север/СВ":"north/NE",
+  "мебель":"furnished","стиральная":"washer","посудомойка":"dishwasher","кондиционер":"A/C","отдельная кухня":"separate kitchen" };
+const FEATS = [["furnished","мебель"],["washer","стиральная"],["dishwasher","посудомойка"],["ac","кондиционер"],["separate_kitchen","отдельная кухня"]];
+
+const savedLang = localStorage.getItem(LANG_KEY);
+// Russian by default (the reader is Russian-speaking); the switch is remembered in this browser.
+let lang = savedLang === "en" ? "en" : "ru";
+let tab = "all";
+const t = k => T[lang][k];
+const tag = s => lang === "en" ? s.replace(/^(.*?)(\?)?$/, (m, a, q) => (TAG_EN[a] || a) + (q || "")) : s;
+
+const NOTES_KEY = "wroclaw-rent-notes-v1";   // { id: "comment" }, for any listing, favourite or not
+const HIDDEN_KEY = "wroclaw-rent-hidden-v1"; // { id: { card, at, wasFav, favNote } }
+function readJson(key) { try { const v = JSON.parse(localStorage.getItem(key)); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
+const notes = () => readJson(NOTES_KEY);
+const hidden = () => readJson(HIDDEN_KEY);
+const noteOf = (id, f) => { const n = notes(); return n[id] != null ? n[id] : ((f || favs())[id] || {}).note || ""; };
+function saveNote(id, text) {
+  const n = notes(); if (text.trim()) n[id] = text; else delete n[id];
+  localStorage.setItem(NOTES_KEY, JSON.stringify(n));
+  const f = favs(); if (f[id]) { delete f[id].note; saveFavs(f); }   // one source of truth for the text
+}
+function hideListing(c) {
+  const f = favs(), h = hidden();
+  h[c.id] = { card: c, at: new Date().toISOString(), wasFav: !!f[c.id] };
+  delete f[c.id]; saveFavs(f);
+  localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); render();
+}
+function restoreListing(id) {
+  const h = hidden(), e = h[id]; if (!e) return;
+  if (e.wasFav) { const f = favs(); f[id] = { card: e.card, added: new Date().toISOString() }; saveFavs(f); }
+  delete h[id]; localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); render();
+}
+// Whole months between the posting date and the page's own date; 2 or more = highlighted.
+function ageMonths(c) {
+  if (!c.posted || !/^\d{4}-\d{2}-\d{2}/.test(c.posted) || !DATA.generated) return 0;
+  const g = DATA.generated, y = +g.slice(0, 4) - +c.posted.slice(0, 4), m = +g.slice(5, 7) - +c.posted.slice(5, 7);
+  let n = y * 12 + m; if (+g.slice(8, 10) < +c.posted.slice(8, 10)) n -= 1;
+  return Math.max(n, 0);
+}
+const NEW_DAYS = 3;   // a listing counts as new for this many days after it first appeared
+const dayNum = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000;
+function isNew(c) {
+  if (DATA.on_demand) return false;                     // a search started from the page has no mail history
+  if (!c.first_seen) return true;                       // not mailed yet: nobody has seen it
+  return dayNum(DATA.generated) - dayNum(c.first_seen) < NEW_DAYS;
+}
+// ---- toast: the one place user-visible results and errors are announced (aria-live region above)
+function toast(text, kind, sticky) {
+  const box = document.getElementById("toasts");
+  const n = el("div", { class: "toast " + (kind || "") }, el("span", { text }),
+    el("button", { "aria-label": t("close"), text: "✕", onclick: () => n.remove() }));
+  box.append(n);
+  if (!sticky) setTimeout(() => n.remove(), 6000);
+  return n;
+}
+
+// ---- translation of a listing's text. Chrome's on-device Translator API when present (no key, no request
+// to a third party); otherwise the "in Google" link carries the text to Google Translate in a new tab.
+const TR_KEY = "wroclaw-rent-translations-v1";   // { id: { lang, text } }
+const trCache = () => readJson(TR_KEY);
+const hasTranslator = () => typeof self.Translator === "function";
+async function translateText(text, target) {
+  const opts = { sourceLanguage: "pl", targetLanguage: target };
+  if ((await self.Translator.availability(opts)) === "unavailable") throw new Error("pair unavailable");
+  const tr = await self.Translator.create(opts);
+  return await tr.translate(text);
+}
+const googleUrl = (text, target) => "https://translate.google.com/?sl=pl&tl=" + target + "&op=translate&text=" + encodeURIComponent(text);
+const showOriginal = new Set();
+
+function snippetBlock(c) {
+  const cached = trCache()[c.id];
+  const translated = cached && cached.lang === lang && !showOriginal.has(c.id) ? cached.text : null;
+  const body = el("div", { class: "snippet" + (translated ? " translated" : ""), text: translated || c.snippet });
+  const bar = el("div", { class: "snipbar" });
+  if (translated) {
+    bar.append(el("button", { text: t("trOrig"), onclick: () => { showOriginal.add(c.id); render(); } }));
+  } else {
+    if (cached && cached.lang === lang) bar.append(el("button", { text: t("tr"), onclick: () => { showOriginal.delete(c.id); render(); } }));
+    else if (hasTranslator()) {
+      const b = el("button", { text: t("tr") });
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = t("trBusy");
+        try {
+          const text = await translateText(c.snippet, lang);
+          const all = trCache(); all[c.id] = { lang, text }; localStorage.setItem(TR_KEY, JSON.stringify(all));
+          showOriginal.delete(c.id); render();
+        } catch (e) { b.disabled = false; b.textContent = t("tr"); toast(t("trFail") + ": " + (e && e.message || e), "err"); }
+      };
+      bar.append(b);
+    }
+    bar.append(el("a", { href: googleUrl(c.snippet, lang), target: "_blank", rel: "noopener noreferrer", text: t("trGoogle") }));
+  }
+  return [body, bar];
+}
+function favs() { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || {}; } catch (e) { return {}; } }
+function saveFavs(f) { localStorage.setItem(FAV_KEY, JSON.stringify(f)); }
+// an imported favourites file is untrusted too: a malformed address must not break the whole tab
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "?"; } }
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";   // listing text is third-party: only http(s) hrefs
+function el(tagName, props, ...kids) {
+  const n = document.createElement(tagName);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const c of kids) if (c != null) n.append(c);
+  return n;
+}
+const fmtN = x => x == null ? "?" : Math.round(x).toLocaleString(lang === "ru" ? "ru-RU" : "en-GB");
+
+function chips(c) {
+  const out = [];
+  for (const w of c.why || []) out.push(el("span", { class: "chip " + (w === "север/СВ" ? "north" : w.endsWith("?") ? "weak" : "ok"),
+        title: w.endsWith("?") ? t("fromtext") : "", text: (w.endsWith("?") ? "" : "✓ ") + tag(w) }));
+  for (const [k, label] of FEATS) if (c[k] === true && !(c.why || []).includes(label))
+    out.push(el("span", { class: "chip " + ((c.from_text || []).includes(k) ? "weak" : "ok"), text: (((c.from_text || []).includes(k)) ? "" : "✓ ") + tag(label) }));
+  if ((c.unknown || []).length) out.push(el("span", { class: "chip unk", text: t("unknown") + ": " + c.unknown.map(tag).join(", ") }));
+  return out;
+}
+
+function card(c, gone) {
+  const f = favs(), isFav = !!f[c.id];
+  const where = [c.city, c.district, c.neighbourhood].filter(Boolean).join(", ");
+  const facts = [c.rooms ? c.rooms + " " + t("rooms") : null, c.area ? Math.round(c.area) + " m²" : null,
+    c.floor === 0 ? t("ground") : c.floor != null ? t("floor") + " " + c.floor : null, t(c.estate === "house" ? "house" : "flat"),
+    ].filter(Boolean).join(" · ");
+  const age = ageMonths(c);
+  const delBtn = el("button", { class: "del", "aria-label": t("delbtn") + ": " + where, title: t("delbtn"), text: "✕", onclick: () => hideListing(c) });
+  const star = el("button", { class: "star", "aria-pressed": String(isFav), "aria-label": isFav ? t("delfav") : t("addfav"),
+    title: isFav ? t("delfav") : t("addfav"), text: isFav ? "★" : "☆", onclick: () => toggleFav(c) });
+  const links = el("div", { class: "links" },
+    el("a", { href: safeUrl(c.url), target: "_blank", rel: "noopener noreferrer", text: t("open") + " · " + c.source }),
+    ...(c.also_on || []).map(u => el("a", { href: safeUrl(u), target: "_blank", rel: "noopener noreferrer",
+        text: t("also") + " " + hostOf(u) })));
+  const node = el("article", { class: "card" + (gone ? " gone" : ""), "data-id": c.id },
+    el("div", {},
+      el("div", { class: "price" }, isNew(c) ? el("span", { class: "newtag", text: t("newTag") }) : null, fmtN(c.total) + " zł ",
+        el("span", { class: "czynsz", text: "(" + t("czynsz") + " " + (c.czynsz == null ? "?" : fmtN(c.czynsz)) + ")" }),
+        el("span", { class: "score", text: String(Math.round(c.score * 10) / 10), title: "score" })),
+      el("div", { class: "where", text: where }), el("div", { class: "facts" }, facts, c.posted ? " · " : "",
+        c.posted ? el("span", { class: age >= 2 ? "oldtag" : "", text: t("posted") + " " + c.posted + (age >= 2 ? " · " + t("oldFor").replace("{n}", age) : "") }) : null),
+      // "checked" = last run whose portal list still showed this ad; older than the page's own run = the portal
+      // list could not be read (source failed) and the ad may be gone
+      c.checked ? el("div", { class: "facts" + (c.checked < DATA.generated.slice(0, 10) ? " stale" : ""),
+        text: (c.checked < DATA.generated.slice(0, 10) ? t("stale") : t("checked")) + " " + c.checked }) : null),
+    el("div", { class: "actions" }, star, delBtn), el("div", { class: "chips" }, ...chips(c)),
+    ...(c.snippet ? snippetBlock(c) : []), links);
+  if (gone) node.querySelector(".where").append(" ", el("span", { class: "gonetag", text: "· " + t("gone") }));
+  node.append(el("input", { type: "text", class: "note", placeholder: t("note"), "aria-label": t("note") + ": " + where, value: noteOf(c.id, f),
+    onchange: e => saveNote(c.id, e.target.value) }));
+  return node;
+}
+
+function toggleFav(c) {
+  const f = favs();
+  if (f[c.id]) delete f[c.id]; else f[c.id] = { card: c, added: new Date().toISOString(), note: "" };
+  saveFavs(f); render();
+}
+
+function passes(c) {
+  if (hidden()[c.id]) return false;
+  if (!paramsOk(c)) return false;
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  if (q && ![c.title, c.city, c.district, c.neighbourhood, c.snippet].join(" ").toLowerCase().includes(q)) return false;
+  const s = document.getElementById("src").value; if (s && c.source !== s && !(c.also_on || []).some(u => u.includes(s))) return false;
+  if (document.getElementById("f-new").checked && !isNew(c)) return false;
+  if (document.getElementById("f-north").checked && !(c.why || []).includes("север/СВ")) return false;
+  return true;
+}
+function sorter() {
+  const m = document.getElementById("sort").value;
+  return m === "price" ? (a, b) => a.total - b.total : m === "new" ? (a, b) => (b.posted || "").localeCompare(a.posted || "") : (a, b) => b.score - a.score;
+}
+
+function renderAll(main) {
+  const list = DATA.listings.filter(passes).sort(sorter());
+  const nHidden = Object.keys(hidden()).length;
+  const nNew = DATA.listings.filter(c => !hidden()[c.id] && isNew(c)).length;
+  const A = list.filter(minimumFor), B = list.filter(c => !minimumFor(c));
+  const secA = t(P.required.includes("separate_kitchen") ? "secA" : "secAn").replace("{n}", P.min_rooms);
+  document.getElementById("meta").textContent = t("updated") + " " + DATA.generated + " · " + t("shown") + " " + list.length + " " + t("of") + " " + DATA.listings.length + " · " + t("newCount") + " " + nNew + (nHidden ? " · " + t("del").toLowerCase() + " " + nHidden : "");
+  if (!list.length) { main.append(el("div", { class: "empty", text: t("empty") })); return; }
+  if (A.length) { main.append(el("h2", { text: secA + " (" + A.length + ")" })); A.forEach(c => main.append(card(c))); }
+  if (B.length) { main.append(el("h2", { text: t("secB") + " (" + B.length + ")" })); B.forEach(c => main.append(card(c))); }
+}
+
+function favText(items) {
+  return items.map((it, i) => { const c = it.card;
+    return (i + 1) + ". " + fmtN(c.total) + " zł · " + [c.city, c.district, c.neighbourhood].filter(Boolean).join(", ") + " · " + (c.rooms || "?") + " " + t("rooms") +
+      " · " + (c.area ? Math.round(c.area) + " m²" : "?") + (noteOf(c.id) ? "\n   " + noteOf(c.id) : "") + "\n   " + c.url; }).join("\n");
+}
+
+function renderFav(main) {
+  const f = favs(), hid = hidden(), items = Object.values(f).filter(it => !hid[it.card.id]).sort((a, b) => b.card.score - a.card.score);
+  const live = new Set(DATA.listings.map(c => c.id));
+  document.getElementById("meta").textContent = t("fav") + ": " + items.length;
+  main.append(el("p", { class: "meta", text: t("favHint") }));
+  if (!items.length) { main.append(el("div", { class: "empty", text: t("favEmpty") })); }
+  const file = el("input", { type: "file", accept: "application/json", style: "display:none", onchange: async e => {
+    try { const raw = JSON.parse(await e.target.files[0].text());
+      const inFavs = raw && raw.v === 2 ? raw.favs || {} : raw;               // v1 files were the favourites map itself
+      const inNotes = raw && raw.v === 2 ? raw.notes || {} : {}, inHidden = raw && raw.v === 2 ? raw.hidden || {} : {};
+      const g = favs(), nn = notes(), hh = hidden(); let n = 0;
+      for (const [id, v] of Object.entries(inFavs)) if (v && v.card && v.card.id === id) {
+        g[id] = { card: v.card, added: v.added || new Date().toISOString() }; if (v.note && nn[id] == null) nn[id] = String(v.note); n++; }
+      for (const [id, v] of Object.entries(inNotes)) if (typeof v === "string" && v.trim()) { nn[id] = v; n++; }
+      for (const [id, v] of Object.entries(inHidden)) if (v && v.card && v.card.id === id) { hh[id] = v; delete g[id]; n++; }
+      saveFavs(g); localStorage.setItem(NOTES_KEY, JSON.stringify(nn)); localStorage.setItem(HIDDEN_KEY, JSON.stringify(hh));
+      render(); alert(t("impok") + ": " + n); } catch (err) { alert(t("imperr")); } } });
+  const bar = el("div", { class: "toolbar" },
+    el("button", { text: t("copy"), onclick: async () => { await navigator.clipboard.writeText(favText(items)); alert(t("copied")); } }),
+    el("button", { text: t("dl"), onclick: () => { const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify({ v: 2, favs: f, notes: notes(), hidden: hidden() }, null, 1)], { type: "application/json" })), download: "wroclaw-favourites.json" }); a.click(); } }),
+    el("button", { text: t("imp"), onclick: () => file.click() }), file,
+    el("button", { text: t("print"), onclick: () => window.print() }));
+  main.append(bar);
+  items.forEach(it => main.append(card(live.has(it.card.id) ? DATA.listings.find(c => c.id === it.card.id) : it.card, !live.has(it.card.id))));
+}
+
+function renderDel(main) {
+  const h = hidden(), items = Object.values(h).sort((a, b) => b.at.localeCompare(a.at));
+  document.getElementById("meta").textContent = t("del") + ": " + items.length;
+  main.append(el("p", { class: "meta", text: t("delHint") }));
+  if (!items.length) { main.append(el("div", { class: "empty", text: t("delEmpty") })); return; }
+  main.append(el("div", { class: "toolbar" }, el("button", { text: t("clearDel"), onclick: () => {
+    if (confirm(t("delConfirm"))) { localStorage.setItem(HIDDEN_KEY, "{}"); render(); } } })));
+  for (const it of items) {
+    const n = el("article", { class: "card gone", "data-id": it.card.id },
+      el("div", {}, el("div", { class: "price", text: fmtN(it.card.total) + " zł" }),
+        el("div", { class: "where", text: [it.card.city, it.card.district, it.card.neighbourhood].filter(Boolean).join(", ") }),
+        noteOf(it.card.id) ? el("div", { class: "facts", text: noteOf(it.card.id) }) : null),
+      el("span"),
+      el("a", { href: safeUrl(it.card.url), target: "_blank", rel: "noopener noreferrer", text: t("open") + " · " + it.card.source }),
+      el("button", { class: "restore", text: t("restore"), onclick: () => restoreListing(it.card.id) }));
+    main.append(n);
+  }
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.getElementById("t-title").textContent = t("title");
+  document.getElementById("tab-all").textContent = t("all");
+  document.getElementById("tab-fav").textContent = t("fav") + " (" + Object.keys(favs()).length + ")";
+  document.getElementById("tab-del").textContent = t("del") + " (" + Object.keys(hidden()).length + ")";
+  document.getElementById("t-lang").textContent = t("lang");
+  document.getElementById("q").placeholder = t("search");
+  for (const [id, k] of [["t-new","newOnly"],["t-north","north"]]) document.getElementById(id).textContent = t(k);
+  const src = document.getElementById("src"), cur = src.value; src.textContent = "";
+  src.append(el("option", { value: "", text: t("allsrc") }));
+  for (const s of DATA.sources) src.append(el("option", { value: s, text: s }));
+  src.value = cur;
+  const so = document.getElementById("sort"), sc = so.value || "score"; so.textContent = "";
+  for (const [v, k] of [["score","s_score"],["price","s_price"],["new","s_new"]]) so.append(el("option", { value: v, text: t(k) }));
+  so.value = sc;
+}
+
+// ---- search parameters. Defaults are the original brief; everything here is per browser.
+const PARAMS_KEY = "wroclaw-rent-params-v1";
+const CUSTOM_KEY = "wroclaw-rent-custom-v1";   // result of a search started from this page
+const GH_KEY = "wroclaw-rent-gh-token";
+const GH_REPO = "davaynamore/rents";
+const OPTIONS = ["furnished", "washer", "dishwasher", "ac", "separate_kitchen", "garden", "terrace", "parking", "bathtub", "ground_or_lift"];
+const DEFAULTS = { city: "Wrocław", min_rooms: 3, max_total: 4500, radius_km: 15,
+                   required: ["furnished", "washer", "dishwasher", "ac", "separate_kitchen"], lenient: true };
+const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+// The same bounds the engine enforces (params.py); the engine validates again on its side.
+function sanitizeParams(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const city = typeof raw.city === "string" ? raw.city.trim() : "";
+  if (!/^[\p{L}\p{N} .'\-]{1,60}$/u.test(city)) return null;
+  if (!isInt(raw.min_rooms, 1, 6) || !isInt(raw.max_total, 500, 50000) || !isInt(raw.radius_km, 1, 60)) return null;
+  if (!Array.isArray(raw.required) || !raw.required.every(o => OPTIONS.includes(o))) return null;
+  return { city, min_rooms: raw.min_rooms, max_total: raw.max_total, radius_km: raw.radius_km,
+           required: OPTIONS.filter(o => raw.required.includes(o)), lenient: raw.lenient !== false };
+}
+let P = sanitizeParams(readJson(PARAMS_KEY)) || Object.assign({}, DEFAULTS, { required: DEFAULTS.required.slice() });
+const saveParams = () => localStorage.setItem(PARAMS_KEY, JSON.stringify(P));
+
+// Same tri-state rule as the engine: an explicit "no" always drops a listing; silence drops it only when
+// the user turned "treat unstated as acceptable" off.
+// Portals practically never say "no garden": for these a chosen chip means "needed", so only a stated yes passes.
+const NEEDS_CONFIRMED = ["garden", "terrace", "parking", "bathtub"];
+function optionOk(c, opt) {
+  if (NEEDS_CONFIRMED.includes(opt)) return c[opt] === true;
+  if (opt === "ground_or_lift") {
+    if (c.estate !== "flat") return true;
+    if (c.floor != null && c.floor <= 0) return true;
+    if (c.lift === true) return true;
+    if (c.lift === false && c.floor != null && c.floor > 0) return false;   // stated: walk-up above the ground floor
+    return P.lenient;
+  }
+  const v = c[opt];
+  return v === true || (P.lenient && v == null);
+}
+function paramsOk(c) {
+  if (c.total > P.max_total) return false;
+  if (c.rooms != null ? c.rooms < P.min_rooms : !P.lenient) return false;
+  return P.required.every(o => optionOk(c, o));
+}
+const minimumFor = c => c.rooms != null && c.rooms >= P.min_rooms && (!P.required.includes("separate_kitchen") || c.separate_kitchen === true);
+const norm = s => String(s).trim().toLowerCase();
+// What the loaded data was collected with: loosening anything or another city/radius needs a new collection,
+// tightening is only a filter over what is already here.
+function changedForCollection() {
+  const pr = DATA.profile || DEFAULTS, out = [];
+  if (norm(P.city) !== norm(pr.city)) out.push("city");
+  if (P.radius_km !== pr.radius_km) out.push("radius");
+  if (P.min_rooms < pr.min_rooms) out.push("rooms");
+  if (P.max_total > pr.max_total) out.push("price");
+  if (pr.required.some(o => !P.required.includes(o))) out.push("options");
+  return out;
+}
+
+function validData(d) {
+  return d && typeof d === "object" && typeof d.generated === "string" && /^\d{4}-\d{2}-\d{2}/.test(d.generated)
+    && Array.isArray(d.listings) && d.listings.length <= 3000 && Array.isArray(d.sources) && d.sources.every(s => typeof s === "string")
+    && d.listings.every(c => c && typeof c.id === "string" && typeof c.url === "string" && /^https?:\/\//.test(c.url)
+      && typeof c.total === "number" && typeof c.score === "number")
+    && (!d.profile || (typeof d.profile.city === "string" && Array.isArray(d.profile.required)));
+}
+const BUILTIN = DATA;
+try { const saved = JSON.parse(localStorage.getItem(CUSTOM_KEY)); if (validData(saved)) DATA = saved; } catch (e) { /* no saved search */ }
+const isCustom = () => DATA !== BUILTIN;
+
+// ---- start a search in GitHub Actions and wait for it
+let runState = null;   // { phase, text, ratio }
+async function gh(path, opts, raw) {
+  const token = localStorage.getItem(GH_KEY);
+  if (!token) throw new Error(t("noToken"));
+  const headers = { Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28" };
+  if (opts && opts.body) headers["Content-Type"] = "application/json";
+  const r = await fetch("https://api.github.com/repos/" + GH_REPO + path, Object.assign({}, opts, { headers }));
+  if (r.status === 401) throw new Error(t("ghBad"));
+  if (r.status === 403 || r.status === 404) throw new Error(t("ghDenied") + " (" + r.status + ")");
+  if (!r.ok && r.status !== 204) throw new Error("GitHub " + r.status);
+  return r.status === 204 ? null : raw ? r.text() : r.json();
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clock = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+
+async function startRun() {
+  if (runState) return;
+  const engine = sanitizeParams(P);
+  if (!engine) { toast(t("pBad"), "err", true); return; }
+  const body = { city: engine.city, min_rooms: engine.min_rooms, max_total: engine.max_total, radius_km: engine.radius_km, required: engine.required };
+  runState = { phase: "start", text: t("rQueued"), ratio: 0 }; paramsStatus();
+  const t0 = Date.now();
+  try {
+    const before = new Set(((await gh("/actions/workflows/search.yml/runs?event=workflow_dispatch&per_page=10")).workflow_runs || []).map(r => r.id));
+    await gh("/actions/workflows/search.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { params: JSON.stringify(body) } }) });
+    let run = null;
+    while (Date.now() - t0 < 50 * 60 * 1000) {
+      await sleep(5000);
+      const list = (await gh("/actions/workflows/search.yml/runs?event=workflow_dispatch&per_page=10")).workflow_runs || [];
+      run = list.find(r => !before.has(r.id)) || null;
+      const secs = Math.round((Date.now() - t0) / 1000);
+      if (!run) { runState = { phase: "wait", text: t("rQueued") + " · " + clock(secs), ratio: 0 }; paramsStatus(); continue; }
+      let step = "";
+      try {
+        const jobs = (await gh("/actions/runs/" + run.id + "/jobs")).jobs || [];
+        const steps = jobs[0] ? jobs[0].steps || [] : [];
+        const done = steps.filter(s => s.status === "completed").length;
+        const cur = steps.find(s => s.status === "in_progress");
+        step = cur ? cur.name : "";
+        runState = { phase: "run", ratio: steps.length ? done / steps.length : 0,
+          text: (run.status === "queued" ? t("rQueued") : t("rStep") + (step ? ": " + step : "")) + " · " + clock(secs) };
+      } catch (e) { runState = { phase: "run", ratio: 0, text: t("rStep") + " · " + clock(secs) }; }
+      paramsStatus();
+      if (run.status === "completed") break;
+    }
+    if (!run || run.status !== "completed") throw new Error(t("rTimeout"));
+    if (run.conclusion !== "success") throw new Error(t("rFailed") + " (" + run.conclusion + "): " + run.html_url);
+    const data = JSON.parse(await gh("/contents/custom.json?ref=data", null, true));
+    if (!validData(data)) throw new Error(t("rBadData"));
+    if (String(data.run_id) !== String(run.id)) throw new Error(t("rOtherRun"));
+    DATA = data;
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(data)); } catch (e) { toast(t("rNoSave"), "err"); }
+    const n = data.listings.length, m = data.listings.filter(minimumFor).length;
+    runState = null; render();
+    toast(t("rDone").replace("{n}", n).replace("{m}", m), "ok", true);
+  } catch (e) {
+    runState = null; paramsStatus();
+    toast(t("rError") + ": " + (e && e.message || e), "err", true);
+  }
+}
+function backToDefault() { localStorage.removeItem(CUSTOM_KEY); DATA = BUILTIN; render(); toast(t("pBackDone"), "ok"); }
+
+// ---- sharing a search. Parameters and view filters travel in the URL hash, which the browser never sends to a
+// server. The link carries the search, not the listings: the recipient filters the data their page already has.
+const SORTS = ["score", "price", "new"];
+const $ = id => document.getElementById(id);
+function shareUrl() {
+  const h = new URLSearchParams();
+  h.set("city", P.city); h.set("rooms", P.min_rooms); h.set("max", P.max_total); h.set("radius", P.radius_km);
+  h.set("req", P.required.join(",")); h.set("lenient", P.lenient ? "1" : "0");
+  const q = $("q").value.trim(), src = $("src").value, sort = $("sort").value;
+  if (q) h.set("q", q);
+  if (src) h.set("src", src);
+  if ($("f-new").checked) h.set("new", "1");
+  if ($("f-north").checked) h.set("north", "1");
+  if (SORTS.includes(sort) && sort !== "score") h.set("sort", sort);
+  return location.origin + location.pathname + "#" + h;
+}
+async function shareSearch() {
+  const url = shareUrl();
+  try { await navigator.clipboard.writeText(url); toast(t("shareCopied"), "ok"); }
+  catch (e) { prompt(t("shareManual"), url); }   // no clipboard permission: let the user copy it by hand
+}
+// A link is untrusted input: the parameters go through the same sanitizeParams as the saved ones, and one bad
+// value rejects the whole link rather than applying half of it. Applied to this page view only: nothing is
+// written to localStorage until the visitor changes a parameter themselves.
+function applySharedLink() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has("city")) return;
+  const p = sanitizeParams({ city: h.get("city"), min_rooms: Number(h.get("rooms")), max_total: Number(h.get("max")),
+    radius_km: Number(h.get("radius")), required: (h.get("req") || "").split(",").filter(Boolean), lenient: h.get("lenient") !== "0" });
+  if (!p) { toast(t("shareBad"), "err", true); return; }
+  P = p;
+  $("q").value = (h.get("q") || "").slice(0, 100);
+  const src = h.get("src"); $("src").value = src && DATA.sources.includes(src) ? src : "";
+  $("f-new").checked = h.get("new") === "1";
+  $("f-north").checked = h.get("north") === "1";
+  $("sort").value = SORTS.includes(h.get("sort")) ? h.get("sort") : "score";
+  toast(t("shareApplied"), "ok");
+}
+
+// ---- the panel
+function buildParams() {
+  const box = document.getElementById("paramsBox");
+  box.textContent = "";
+  const field = (label, input) => el("label", { class: "pf" }, el("span", { text: label }), input);
+  const city = el("input", { type: "text", value: P.city, maxlength: "60", size: "14", onchange: e => { P.city = e.target.value.trim() || P.city; e.target.value = P.city; saveParams(); render(); } });
+  const rooms = el("select", { onchange: e => { P.min_rooms = +e.target.value; saveParams(); render(); } },
+    ...[1, 2, 3, 4, 5, 6].map(n => el("option", { value: String(n), text: n + "+" })));
+  rooms.value = String(P.min_rooms);
+  const num = (key, lo, hi, step, w) => el("input", { type: "number", value: String(P[key]), min: String(lo), max: String(hi), step: String(step), style: "width:" + w + "px",
+    onchange: e => { const v = parseInt(e.target.value, 10); if (isInt(v, lo, hi)) P[key] = v; e.target.value = P[key]; saveParams(); render(); } });
+  const opts = el("div", { class: "popts", role: "group", "aria-label": t("pReq") }, el("span", { class: "meta", text: t("pReq") + ":" }),
+    ...OPTIONS.map(o => {
+      const b = el("button", { type: "button", class: "optchip", "aria-pressed": String(P.required.includes(o)), text: t("opt_" + o) });
+      b.onclick = () => { const on = !P.required.includes(o); P.required = OPTIONS.filter(x => x === o ? on : P.required.includes(x));
+        b.setAttribute("aria-pressed", String(on)); saveParams(); render(); };   // in place: a rebuild would drop focus
+      return b;
+    }));
+  const lenient = el("label", {}, el("input", { type: "checkbox", checked: P.lenient ? "checked" : null,
+    onchange: e => { P.lenient = e.target.checked; saveParams(); render(); } }), " " + t("pLenient"));
+  const tokenIn = el("input", { type: "password", autocomplete: "off", size: "30", "aria-label": "GitHub token", placeholder: localStorage.getItem(GH_KEY) ? "••••••••" : "github_pat_…" });
+  const ghBox = el("details", { class: "pgh" }, el("summary", { text: t("ghTitle") }), el("p", { class: "meta", text: t("ghHelp") }), tokenIn,
+    el("button", { text: t("ghSave"), onclick: () => { const v = tokenIn.value.trim(); if (v) { localStorage.setItem(GH_KEY, v); tokenIn.value = ""; toast(t("ghSaved"), "ok"); buildParams(); } } }),
+    el("button", { text: t("ghDel"), onclick: () => { localStorage.removeItem(GH_KEY); toast(t("ghDeleted"), "ok"); buildParams(); } }),
+    el("span", { class: "meta", text: localStorage.getItem(GH_KEY) ? " " + t("ghHave") : " " + t("ghNone") }));
+  const d = el("section", { class: "params", "aria-label": t("pTitle") }, el("h2", { class: "ptitle", text: t("pTitle") }),
+    el("div", { class: "prow" }, field(t("pCity"), city), field(t("pRooms"), rooms), field(t("pMax"), num("max_total", 500, 50000, 100, 90)), field(t("pRadius"), num("radius_km", 1, 60, 1, 60))),
+    opts, lenient,
+    el("div", { class: "prow" },
+      el("button", { id: "prun", class: "primary", onclick: startRun }),
+      el("button", { text: t("pReset"), onclick: () => { P = Object.assign({}, DEFAULTS, { required: DEFAULTS.required.slice() }); saveParams(); buildParams(); render(); } }),
+      el("button", { text: t("share"), onclick: shareSearch })),
+    el("progress", { id: "pprog", max: "1", value: "0", hidden: "hidden", "aria-label": t("pTitle") }),
+    el("div", { id: "pstatus", class: "meta", role: "status", "aria-live": "polite" }),
+    ghBox);
+  box.append(d);
+  paramsStatus();
+}
+function paramsStatus() {
+  const st = document.getElementById("pstatus"), run = document.getElementById("prun"), prog = document.getElementById("pprog");
+  if (!st) return;
+  const ch = changedForCollection();
+  document.getElementById("paramsBox").classList.toggle("needsrun", ch.length > 0 && !runState);
+  run.disabled = !!runState; run.textContent = runState ? t("pRunning") : t("pRun"); run.setAttribute("aria-busy", String(!!runState));
+  prog.hidden = !runState;
+  if (runState) { prog.value = runState.ratio; st.textContent = runState.text; return; }
+  st.textContent = "";
+  st.append(ch.length ? el("span", { class: "stale", text: t("pNeeds") + ": " + ch.map(k => t("ch_" + k)).join(", ") + ". " + t("pNeedsRun") })
+                      : document.createTextNode(t("pApplied")));
+  if (isCustom()) st.append(el("div", {}, t("pCustom") + " " + DATA.generated + " ", el("button", { text: t("pBack"), onclick: backToDefault })));
+}
+
+function render() {
+  applyLang();
+  const main = document.getElementById("main"); main.textContent = "";
+  document.getElementById("filters").style.display = tab === "all" ? "" : "none";
+  document.getElementById("tab-all").setAttribute("aria-selected", String(tab === "all"));
+  document.getElementById("tab-fav").setAttribute("aria-selected", String(tab === "fav"));
+  document.getElementById("tab-del").setAttribute("aria-selected", String(tab === "del"));
+  tab === "all" ? renderAll(main) : tab === "fav" ? renderFav(main) : renderDel(main);
+  if (document.getElementById("pstatus")) paramsStatus();
+}
+
+document.getElementById("tab-all").onclick = () => { tab = "all"; render(); };
+document.getElementById("tab-fav").onclick = () => { tab = "fav"; render(); };
+document.getElementById("tab-del").onclick = () => { tab = "del"; render(); };
+document.getElementById("lang").value = lang;
+document.getElementById("lang").onchange = e => { lang = e.target.value; localStorage.setItem(LANG_KEY, lang); buildParams(); render(); };
+applyLang();           // fills the portal and sort lists the shared link's filters are set against
+applySharedLink();
+buildParams();
+for (const id of ["q","src","f-new","f-north","sort"]) document.getElementById(id).addEventListener("input", render);
+window.addEventListener("hashchange", () => { applySharedLink(); buildParams(); render(); });
+render();
+</script>
+</body>
+</html>
