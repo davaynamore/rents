@@ -32,6 +32,10 @@
   .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; grid-column:1 / -1; }
   .chip { font-size:12px; border-radius:999px; padding:1px 9px; border:1px solid var(--line); }
   .chip.ok { color:var(--ok); border-color:#2c6b4f; } .chip.weak { color:var(--ok); border-style:dashed; }
+  .sides { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .sides .sd { font:inherit; font-size:12px; padding:2px 8px; border-radius:12px; cursor:pointer; background:transparent; color:var(--muted); border:1px solid var(--line, #3a4150); }
+  .sides .sd[aria-pressed="true"] { color:var(--accent); border-color:#2f5a9a; }
+  .sides .sd[aria-pressed="true"]::before { content:"\2713 "; }
   .chip.unk { color:var(--warn); border-color:#7a5a1d; } .chip.north { color:var(--accent); border-color:#2f5a9a; }
   .links { grid-column:1 / -1; font-size:13px; display:flex; flex-wrap:wrap; gap:4px 14px; }
   a { color:var(--accent); } .snippet { grid-column:1 / -1; color:var(--muted); font-size:13px; }
@@ -87,7 +91,7 @@
     <input type="text" id="q" size="16">
     <select id="src"></select>
     <label><input type="checkbox" id="f-new"><span id="t-new"></span></label>
-    <label><input type="checkbox" id="f-north"><span id="t-north"></span></label>
+    <span class="sides" id="sides" role="group"></span>
     <select id="sort"></select>
   </div>
 </header>
@@ -103,7 +107,7 @@ const LANG_KEY = "wroclaw-rent-lang";
 
 const T = {
   ru: { title:"Аренда во Вроцлаве", all:"Варианты", fav:"Избранное", lang:"Язык", search:"Поиск: район, улица…", allsrc:"Все площадки",
-        max:"до, zł", north:"север/СВ", green:"сад/терраса", park:"парковка", ac:"кондиционер подтверждён",
+        max:"до, zł", sides:"Сторона:", north:"север/СВ", green:"сад/терраса", park:"парковка", ac:"кондиционер подтверждён",
         newOnly:"только новые", newTag:"НОВОЕ", stale:"не подтверждено с", checked:"проверено", newCount:"новых",
         s_score:"Сначала подходящие", s_price:"Дешевле", s_new:"Новее",
         secA:"Минимум подтверждён: {n}+ комнаты и отдельная кухня", secB:"Кухня или число комнат не указаны: проверьте вручную",
@@ -131,7 +135,7 @@ const T = {
         share:"Поделиться поиском", shareCopied:"Ссылка на поиск скопирована", shareManual:"Скопируйте ссылку на поиск:",
         shareApplied:"Открыт общий поиск: параметры из ссылки применены", shareBad:"Ссылка с параметрами поиска повреждена: параметры не применены" },
   en: { title:"Wrocław rentals", all:"Listings", fav:"Favourites", lang:"Language", search:"Search: district, street…", allsrc:"All portals",
-        max:"up to, PLN", north:"north / NE", green:"garden / terrace", park:"parking", ac:"A/C confirmed",
+        max:"up to, PLN", sides:"Side:", north:"north / NE", green:"garden / terrace", park:"parking", ac:"A/C confirmed",
         newOnly:"new only", newTag:"NEW", stale:"not confirmed since", checked:"checked", newCount:"new",
         s_score:"Best match first", s_price:"Cheapest", s_new:"Newest",
         secA:"Minimum confirmed: {n}+ rooms and a separate kitchen", secB:"Kitchen or room count not stated: check by hand",
@@ -328,7 +332,11 @@ function passes(c) {
   if (q && ![c.title, c.city, c.district, c.neighbourhood, c.snippet].join(" ").toLowerCase().includes(q)) return false;
   const s = document.getElementById("src").value; if (s && c.source !== s && !(c.also_on || []).some(u => u.includes(s))) return false;
   if (document.getElementById("f-new").checked && !isNew(c)) return false;
-  if (document.getElementById("f-north").checked && !(c.why || []).includes("север/СВ")) return false;
+  if (sidesSel.size) {
+    // A listing with coordinates has a side; one placed only by district name is known to be north/NE or nothing.
+    const ok = c.side ? sidesSel.has(c.side) : (c.why || []).includes("север/СВ") && (sidesSel.has("n") || sidesSel.has("ne"));
+    if (!ok) return false;
+  }
   return true;
 }
 function sorter() {
@@ -407,7 +415,8 @@ function applyLang() {
   document.getElementById("tab-del").textContent = t("del") + " (" + Object.keys(hidden()).length + ")";
   document.getElementById("t-lang").textContent = t("lang");
   document.getElementById("q").placeholder = t("search");
-  for (const [id, k] of [["t-new","newOnly"],["t-north","north"]]) document.getElementById(id).textContent = t(k);
+  for (const [id, k] of [["t-new","newOnly"]]) document.getElementById(id).textContent = t(k);
+  buildSides();
   const src = document.getElementById("src"), cur = src.value; src.textContent = "";
   src.append(el("option", { value: "", text: t("allsrc") }));
   for (const s of DATA.sources) src.append(el("option", { value: s, text: s }));
@@ -551,6 +560,20 @@ function backToDefault() { localStorage.removeItem(CUSTOM_KEY); DATA = BUILTIN; 
 // ---- sharing a search. Parameters and view filters travel in the URL hash, which the browser never sends to a
 // server. The link carries the search, not the listings: the recipient filters the data their page already has.
 const SORTS = ["score", "price", "new"];
+const SIDE_KEYS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+const SIDE_LABEL = { ru: { n:"С", ne:"СВ", e:"В", se:"ЮВ", s:"Ю", sw:"ЮЗ", w:"З", nw:"СЗ" },
+                     en: { n:"N", ne:"NE", e:"E", se:"SE", s:"S", sw:"SW", w:"W", nw:"NW" } };
+const sidesSel = new Set();   // empty = every side
+function buildSides() {
+  const box = document.getElementById("sides");
+  box.textContent = "";
+  box.append(el("span", { style: "color:var(--muted);font-size:13px", text: t("sides") }));
+  for (const k of SIDE_KEYS) {
+    const b = el("button", { type: "button", class: "sd", text: SIDE_LABEL[lang][k], "aria-pressed": String(sidesSel.has(k)),
+      onclick: () => { sidesSel.has(k) ? sidesSel.delete(k) : sidesSel.add(k); buildSides(); render(); } });
+    box.append(b);
+  }
+}
 const $ = id => document.getElementById(id);
 function shareUrl() {
   const h = new URLSearchParams();
@@ -560,7 +583,7 @@ function shareUrl() {
   if (q) h.set("q", q);
   if (src) h.set("src", src);
   if ($("f-new").checked) h.set("new", "1");
-  if ($("f-north").checked) h.set("north", "1");
+  if (sidesSel.size) h.set("sides", SIDE_KEYS.filter(k => sidesSel.has(k)).join(","));
   if (SORTS.includes(sort) && sort !== "score") h.set("sort", sort);
   return location.origin + location.pathname + "#" + h;
 }
@@ -582,7 +605,11 @@ function applySharedLink() {
   $("q").value = (h.get("q") || "").slice(0, 100);
   const src = h.get("src"); $("src").value = src && DATA.sources.includes(src) ? src : "";
   $("f-new").checked = h.get("new") === "1";
-  $("f-north").checked = h.get("north") === "1";
+  sidesSel.clear();
+  // "north=1" is the old link format: it meant north and north-east
+  const sides = h.has("sides") ? h.get("sides").split(",") : h.get("north") === "1" ? ["n", "ne"] : [];
+  for (const k of sides) if (SIDE_KEYS.includes(k)) sidesSel.add(k);
+  buildSides();
   $("sort").value = SORTS.includes(h.get("sort")) ? h.get("sort") : "score";
   toast(t("shareApplied"), "ok");
 }
@@ -658,7 +685,7 @@ document.getElementById("lang").onchange = e => { lang = e.target.value; localSt
 applyLang();           // fills the portal and sort lists the shared link's filters are set against
 applySharedLink();
 buildParams();
-for (const id of ["q","src","f-new","f-north","sort"]) document.getElementById(id).addEventListener("input", render);
+for (const id of ["q","src","f-new","sort"]) document.getElementById(id).addEventListener("input", render);
 window.addEventListener("hashchange", () => { applySharedLink(); buildParams(); render(); });
 render();
 </script>

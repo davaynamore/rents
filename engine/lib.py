@@ -192,6 +192,22 @@ def is_north_or_northeast(lat: float, lon: float) -> bool:
     return -20.0 <= bearing <= 80.0
 
 
+SIDES = ("n", "ne", "e", "se", "s", "sw", "w", "nw")  # compass sector codes, clockwise from north
+
+
+def side_of(lat: Optional[float], lon: Optional[float]) -> str:
+    """Which of 8 compass sectors (45 deg each, centred on the compass points) the listing lies in, seen from
+    the centre. "" when there are no coordinates or it is within 1.5 km of the centre (no side there)."""
+    if lat is None or lon is None:
+        return ""
+    dy = (lat - CENTER[0]) * 111.2
+    dx = (lon - CENTER[1]) * 111.2 * math.cos(math.radians(CENTER[0]))
+    if math.hypot(dx, dy) < 1.5:
+        return ""
+    bearing = math.degrees(math.atan2(dx, dy)) % 360.0  # 0 = north, 90 = east
+    return SIDES[int((bearing + 22.5) // 45) % 8]
+
+
 def strip_tags(s: str) -> str:
     s = re.sub(r"<[^>]+>", " ", s or "")
     return re.sub(r"\s+", " ", s.replace("&nbsp;", " ")).strip()
