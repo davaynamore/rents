@@ -1,0 +1,55 @@
+name: search
+
+# Runs a search with the parameters the page sends (city, rooms, price, radius, required options)
+# and publishes the result to the `data` branch as custom.json. No mail, no state change:
+# the daily mail job is separate. The page starts this through the REST API (workflow_dispatch).
+on:
+  workflow_dispatch:
+    inputs:
+      params:
+        description: "Search parameters as JSON"
+        required: true
+        default: "{}"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: search
+  cancel-in-progress: false
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # The listing-detail cache makes repeat searches fast. A cache miss only costs time.
+      - uses: actions/cache@v4
+        with:
+          path: engine/state.db
+          key: details-${{ github.run_id }}
+          restore-keys: details-
+
+      - name: Search
+        env:
+          # through the environment, never interpolated into the command line
+          PARAMS: ${{ inputs.params }}
+        run: python3 engine/run.py --on-demand --params-json "$PARAMS" --data-out out/custom.json
+
+      - name: Publish the result to the data branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin data; then
+            git worktree add -B data /tmp/data origin/data
+          else
+            git worktree add --orphan -b data /tmp/data
+          fi
+          cp out/custom.json /tmp/data/custom.json
+          cd /tmp/data
+          git add custom.json
+          git diff --cached --quiet || git commit -m "search result ${GITHUB_RUN_ID}"
+          git push origin data

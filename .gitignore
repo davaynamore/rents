@@ -1,0 +1,5 @@
+engine/state.db
+engine/last/
+engine/__pycache__/
+engine/config.json
+out/
