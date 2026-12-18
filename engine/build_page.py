@@ -48,6 +48,7 @@ def card(d: dict, first_seen: dict) -> dict:
     li = Listing(**{k: v for k, v in d.items() if k in known})
     out = {k: d.get(k) for k in CARD_FIELDS}
     out["id"] = "%s:%s" % (d["source"], d["id"])
+    out["side"] = lib.side_of(li.lat, li.lon)  # computed from the coordinates, which the card itself omits
     out["first_seen"] = first_seen.get(out["id"])  # None = not mailed yet = new
     out["minimum"] = meets_minimum(li)  # computed here, from the same rule the mail uses
     out["snippet"] = html.unescape(d.get("description") or "")[:SNIPPET_CHARS].strip()  # portals send &gt; etc.; the page escapes on output
