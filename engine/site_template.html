@@ -32,6 +32,7 @@
   .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; grid-column:1 / -1; }
   .chip { font-size:12px; border-radius:999px; padding:1px 9px; border:1px solid var(--line); }
   .chip.ok { color:var(--ok); border-color:#2c6b4f; } .chip.weak { color:var(--ok); border-style:dashed; }
+  .citybox { display:inline-flex; gap:6px; align-items:center; } .citybox [hidden] { display:none; }
   .sides { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; }
   .sides .sd { font:inherit; font-size:12px; padding:2px 8px; border-radius:12px; cursor:pointer; background:transparent; color:var(--muted); border:1px solid var(--line, #3a4150); }
   .sides .sd[aria-pressed="true"] { color:var(--accent); border-color:#2f5a9a; }
@@ -118,7 +119,7 @@ const T = {
         delHint:"Удалённые варианты скрыты из списка и из избранного. Они не вернутся при обновлении страницы, пока вы их не вернёте здесь. Письма это не фильтрует.",
         delConfirm:"Удалить из корзины навсегда? Вариант снова появится в списке, если он ещё в выдаче.", copy:"Копировать список", dl:"Скачать JSON", imp:"Импорт JSON", print:"Печать", copied:"Скопировано", gone:"нет в текущей выдаче (снято или изменилось)",
         impok:"Импортировано", imperr:"Не удалось прочитать файл", addfav:"В избранное", delfav:"Убрать из избранного", flat:"квартира", house:"дом", posted:"размещено",
-        pTitle:"Параметры поиска", pCity:"Город", pRooms:"Комнат не меньше", pMax:"Цена до, zł", pRadius:"Радиус, км", pReq:"Обязательно",
+        pTitle:"Параметры поиска", pCity:"Город", pCityOther:"Другой город…", pRooms:"Комнат не меньше", pMax:"Цена до, zł", pRadius:"Радиус, км", pReq:"Обязательно",
         pLenient:"Мебель, техника, кухня, лифт: не указанное в объявлении считать подходящим", pReset:"Сбросить к умолчанию", pRun:"Запустить сбор", pRunning:"Идёт сбор…",
         pApplied:"Фильтр применён к уже собранным данным.", pNeeds:"Нужен новый сбор, изменено", pNeedsRun:"Нажмите «Запустить сбор».",
         ch_city:"город", ch_radius:"радиус", ch_rooms:"комнат меньше", ch_price:"цена выше", ch_options:"обязательные опции сняты",
@@ -146,7 +147,7 @@ const T = {
         delHint:"Deleted listings are hidden from the list and from favourites. They stay hidden after a page update until you restore them here. This does not filter the e-mails.",
         delConfirm:"Delete from the bin for good? The listing reappears in the list if it is still in the feed.", copy:"Copy list", dl:"Download JSON", imp:"Import JSON", print:"Print", copied:"Copied", gone:"not in the current feed (removed or changed)",
         impok:"Imported", imperr:"Could not read the file", addfav:"Add to favourites", delfav:"Remove from favourites", flat:"flat", house:"house", posted:"posted",
-        pTitle:"Search parameters", pCity:"City", pRooms:"Rooms at least", pMax:"Price up to, PLN", pRadius:"Radius, km", pReq:"Required",
+        pTitle:"Search parameters", pCity:"City", pCityOther:"Other city…", pRooms:"Rooms at least", pMax:"Price up to, PLN", pRadius:"Radius, km", pReq:"Required",
         pLenient:"Furniture, appliances, kitchen, lift: treat what the ad does not state as acceptable", pReset:"Reset to defaults", pRun:"Start collection", pRunning:"Collecting…",
         pApplied:"The filter is applied to the data already collected.", pNeeds:"A new collection is needed, changed", pNeedsRun:"Press 'Start collection'.",
         ch_city:"city", ch_radius:"radius", ch_rooms:"fewer rooms", ch_price:"higher price", ch_options:"required options removed",
@@ -560,6 +561,8 @@ function backToDefault() { localStorage.removeItem(CUSTOM_KEY); DATA = BUILTIN; 
 // ---- sharing a search. Parameters and view filters travel in the URL hash, which the browser never sends to a
 // server. The link carries the search, not the listings: the recipient filters the data their page already has.
 const SORTS = ["score", "price", "new"];
+const CITIES = ["Wrocław", "Warszawa", "Kraków", "Łódź", "Poznań", "Gdańsk", "Szczecin", "Bydgoszcz", "Lublin", "Białystok",
+  "Katowice", "Gdynia", "Częstochowa", "Radom", "Rzeszów", "Toruń", "Kielce", "Olsztyn", "Opole", "Zielona Góra"];
 const SIDE_KEYS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 const SIDE_LABEL = { ru: { n:"С", ne:"СВ", e:"В", se:"ЮВ", s:"Ю", sw:"ЮЗ", w:"З", nw:"СЗ" },
                      en: { n:"N", ne:"NE", e:"E", se:"SE", s:"S", sw:"SW", w:"W", nw:"NW" } };
@@ -619,7 +622,17 @@ function buildParams() {
   const box = document.getElementById("paramsBox");
   box.textContent = "";
   const field = (label, input) => el("label", { class: "pf" }, el("span", { text: label }), input);
-  const city = el("input", { type: "text", value: P.city, maxlength: "60", size: "14", onchange: e => { P.city = e.target.value.trim() || P.city; e.target.value = P.city; saveParams(); render(); } });
+  const city = el("input", { type: "text", value: P.city, maxlength: "60", size: "14", onchange: e => { P.city = e.target.value.trim() || P.city; e.target.value = P.city; syncCitySel(); saveParams(); render(); } });
+  // A list of the big cities for one-click choice; any other Polish city is typed (the engine geocodes it).
+  const OTHER = "__other__";
+  const known = c => CITIES.find(x => x.toLowerCase() === c.toLowerCase());
+  const citySel = el("select", { "aria-label": t("pCity"), onchange: e => {
+    if (e.target.value === OTHER) { city.hidden = false; city.focus(); return; }
+    P.city = e.target.value; city.value = P.city; city.hidden = true; saveParams(); render();
+  } }, ...CITIES.map(c => el("option", { value: c, text: c })), el("option", { value: OTHER, text: t("pCityOther") }));
+  function syncCitySel() { const k = known(P.city); citySel.value = k || OTHER; city.hidden = !!k; }
+  syncCitySel();
+  const cityBox = el("span", { class: "citybox" }, citySel, city);
   const rooms = el("select", { onchange: e => { P.min_rooms = +e.target.value; saveParams(); render(); } },
     ...[1, 2, 3, 4, 5, 6].map(n => el("option", { value: String(n), text: n + "+" })));
   rooms.value = String(P.min_rooms);
@@ -640,7 +653,7 @@ function buildParams() {
     el("button", { text: t("ghDel"), onclick: () => { localStorage.removeItem(GH_KEY); toast(t("ghDeleted"), "ok"); buildParams(); } }),
     el("span", { class: "meta", text: localStorage.getItem(GH_KEY) ? " " + t("ghHave") : " " + t("ghNone") }));
   const d = el("section", { class: "params", "aria-label": t("pTitle") }, el("h2", { class: "ptitle", text: t("pTitle") }),
-    el("div", { class: "prow" }, field(t("pCity"), city), field(t("pRooms"), rooms), field(t("pMax"), num("max_total", 500, 50000, 100, 90)), field(t("pRadius"), num("radius_km", 1, 60, 1, 60))),
+    el("div", { class: "prow" }, field(t("pCity"), cityBox), field(t("pRooms"), rooms), field(t("pMax"), num("max_total", 500, 50000, 100, 90)), field(t("pRadius"), num("radius_km", 1, 60, 1, 60))),
     opts, lenient,
     el("div", { class: "prow" },
       el("button", { id: "prun", class: "primary", onclick: startRun }),
