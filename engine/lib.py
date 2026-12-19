@@ -193,17 +193,20 @@ def is_north_or_northeast(lat: float, lon: float) -> bool:
 
 
 SIDES = ("n", "ne", "e", "se", "s", "sw", "w", "nw")  # compass sector codes, clockwise from north
+CENTRE_SIDE = "c"  # not a compass sector: the listing is within CENTRE_RADIUS_KM of the centre
+CENTRE_RADIUS_KM = 1.5
 
 
 def side_of(lat: Optional[float], lon: Optional[float]) -> str:
     """Which of 8 compass sectors (45 deg each, centred on the compass points) the listing lies in, seen from
-    the centre. "" when there are no coordinates or it is within 1.5 km of the centre (no side there)."""
+    the centre. CENTRE_SIDE when it is within CENTRE_RADIUS_KM of the centre (no compass side there);
+    "" when there are no coordinates."""
     if lat is None or lon is None:
         return ""
     dy = (lat - CENTER[0]) * 111.2
     dx = (lon - CENTER[1]) * 111.2 * math.cos(math.radians(CENTER[0]))
-    if math.hypot(dx, dy) < 1.5:
-        return ""
+    if math.hypot(dx, dy) < CENTRE_RADIUS_KM:
+        return CENTRE_SIDE
     bearing = math.degrees(math.atan2(dx, dy)) % 360.0  # 0 = north, 90 = east
     return SIDES[int((bearing + 22.5) // 45) % 8]
 
