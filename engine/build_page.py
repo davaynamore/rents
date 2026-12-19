@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Build the static GitHub Pages site from last/result.json.
+"""Build the static GitHub Pages site.
 
-  build_page.py [--in last/result.json] [--out site/]
+  build_page.py [--out site/]
 
-Writes site/index.html (one self-contained file: the data is embedded, no external requests),
-site/.nojekyll. The page is a view of the result file and is regenerated from it, never edited.
+Writes site/index.html (one self-contained file, no external requests) and site/.nojekyll.
+The page embeds NO listings: only the default search parameters. A visitor's results are collected by a
+search started from the page and kept in that visitor's own browser, so a fresh browser always starts empty.
+The page is generated, never edited.
 """
 import argparse
 import html
@@ -74,6 +76,12 @@ def build_data(rows: list, first_seen: dict, profile: Params, on_demand: bool) -
     }
 
 
+def empty_data(profile: Params) -> dict:
+    """What the published page embeds: the default parameters and no listings. `generated` stays empty so the
+    build is byte-identical from day to day and the daily publish has nothing to commit."""
+    return {"generated": "", "sources": [], "profile": profile.public(), "run_id": None, "on_demand": True, "listings": []}
+
+
 def write_data(path: str, rows: list, profile: Params, on_demand: bool) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -82,13 +90,10 @@ def write_data(path: str, rows: list, profile: Params, on_demand: bool) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--in", dest="src", default=os.path.join(HERE, "last", "result.json"))
     ap.add_argument("--out", default=os.path.join(HERE, "site"))
     args = ap.parse_args()
 
-    rows = json.load(open(args.src, encoding="utf-8"))
-    data = build_data(rows, first_seen_dates(), Params(), on_demand=False)
-    listings = data["listings"]
+    data = empty_data(Params())
     tpl = open(os.path.join(HERE, "site_template.html"), encoding="utf-8").read()
     marker = "/*__DATA__*/null"
     assert tpl.count(marker) == 1, "template data marker must appear exactly once"
@@ -96,8 +101,7 @@ def main() -> int:
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as f:
         f.write(tpl.replace(marker, embed(data)))
     open(os.path.join(args.out, ".nojekyll"), "w").close()
-    print("site: %d listings (%d minimum confirmed) -> %s" % (
-        len(listings), sum(1 for c in listings if c["minimum"]), os.path.join(args.out, "index.html")))
+    print("site: no listings embedded -> %s" % os.path.join(args.out, "index.html"))
     return 0
 
 
