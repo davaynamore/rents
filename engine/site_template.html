@@ -92,6 +92,7 @@
     <input type="text" id="q" size="16">
     <select id="src"></select>
     <label><input type="checkbox" id="f-new"><span id="t-new"></span></label>
+    <label><input type="checkbox" id="f-old"><span id="t-old"></span></label>
     <span class="sides" id="sides" role="group"></span>
     <select id="sort"></select>
   </div>
@@ -109,7 +110,7 @@ const LANG_KEY = "wroclaw-rent-lang";
 const T = {
   ru: { title:"Аренда во Вроцлаве", all:"Варианты", fav:"Избранное", lang:"Язык", search:"Поиск: район, улица…", allsrc:"Все площадки",
         max:"до, zł", sides:"Сторона:", north:"север/СВ", green:"сад/терраса", park:"парковка", ac:"кондиционер подтверждён",
-        newOnly:"только новые", newTag:"НОВОЕ", stale:"не подтверждено с", checked:"проверено", newCount:"новых",
+        newOnly:"только новые", hideOld:"скрыть старые ({n}+ мес.)", newTag:"НОВОЕ", stale:"не подтверждено с", checked:"проверено", newCount:"новых",
         s_score:"Сначала подходящие", s_price:"Дешевле", s_new:"Новее",
         secA:"Минимум подтверждён: {n}+ комнаты и отдельная кухня", secB:"Кухня или число комнат не указаны: проверьте вручную",
         updated:"Обновлено", shown:"показано", of:"из", czynsz:"czynsz", rooms:"комн.", floor:"эт.", ground:"партер", unknown:"не указано",
@@ -137,7 +138,7 @@ const T = {
         shareApplied:"Открыт общий поиск: параметры из ссылки применены", shareBad:"Ссылка с параметрами поиска повреждена: параметры не применены" },
   en: { title:"Wrocław rentals", all:"Listings", fav:"Favourites", lang:"Language", search:"Search: district, street…", allsrc:"All portals",
         max:"up to, PLN", sides:"Side:", north:"north / NE", green:"garden / terrace", park:"parking", ac:"A/C confirmed",
-        newOnly:"new only", newTag:"NEW", stale:"not confirmed since", checked:"checked", newCount:"new",
+        newOnly:"new only", hideOld:"hide old ({n}+ mo.)", newTag:"NEW", stale:"not confirmed since", checked:"checked", newCount:"new",
         s_score:"Best match first", s_price:"Cheapest", s_new:"Newest",
         secA:"Minimum confirmed: {n}+ rooms and a separate kitchen", secB:"Kitchen or room count not stated: check by hand",
         updated:"Updated", shown:"shown", of:"of", czynsz:"admin fee", rooms:"rooms", floor:"fl.", ground:"ground", unknown:"not stated",
@@ -198,7 +199,8 @@ function restoreListing(id) {
   if (e.wasFav) { const f = favs(); f[id] = { card: e.card, added: new Date().toISOString() }; saveFavs(f); }
   delete h[id]; localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); render();
 }
-// Whole months between the posting date and the page's own date; 2 or more = highlighted.
+const OLD_MONTHS = 2;   // posted this many whole months ago or more: highlighted on the card, hidden by the "hide old" filter
+// Whole months between the posting date and the page's own date.
 function ageMonths(c) {
   if (!c.posted || !/^\d{4}-\d{2}-\d{2}/.test(c.posted) || !DATA.generated) return 0;
   const g = DATA.generated, y = +g.slice(0, 4) - +c.posted.slice(0, 4), m = +g.slice(5, 7) - +c.posted.slice(5, 7);
@@ -307,7 +309,7 @@ function card(c, gone) {
         el("span", { class: "czynsz", text: "(" + t("czynsz") + " " + (c.czynsz == null ? "?" : fmtN(c.czynsz)) + ")" }),
         el("span", { class: "score", text: String(Math.round(c.score * 10) / 10), title: "score" })),
       el("div", { class: "where", text: where }), el("div", { class: "facts" }, facts, c.posted ? " · " : "",
-        c.posted ? el("span", { class: age >= 2 ? "oldtag" : "", text: t("posted") + " " + c.posted + (age >= 2 ? " · " + t("oldFor").replace("{n}", age) : "") }) : null),
+        c.posted ? el("span", { class: age >= OLD_MONTHS ? "oldtag" : "", text: t("posted") + " " + c.posted + (age >= OLD_MONTHS ? " · " + t("oldFor").replace("{n}", age) : "") }) : null),
       // "checked" = last run whose portal list still showed this ad; older than the page's own run = the portal
       // list could not be read (source failed) and the ad may be gone
       c.checked ? el("div", { class: "facts" + (c.checked < DATA.generated.slice(0, 10) ? " stale" : ""),
@@ -333,6 +335,7 @@ function passes(c) {
   if (q && ![c.title, c.city, c.district, c.neighbourhood, c.snippet].join(" ").toLowerCase().includes(q)) return false;
   const s = document.getElementById("src").value; if (s && c.source !== s && !(c.also_on || []).some(u => u.includes(s))) return false;
   if (document.getElementById("f-new").checked && !isNew(c)) return false;
+  if (document.getElementById("f-old").checked && ageMonths(c) >= OLD_MONTHS) return false;
   if (sidesSel.size) {
     // A listing with coordinates has a side; one placed only by district name is known to be north/NE or nothing.
     const ok = c.side ? sidesSel.has(c.side) : (c.why || []).includes("север/СВ") && (sidesSel.has("n") || sidesSel.has("ne"));
@@ -416,7 +419,8 @@ function applyLang() {
   document.getElementById("tab-del").textContent = t("del") + " (" + Object.keys(hidden()).length + ")";
   document.getElementById("t-lang").textContent = t("lang");
   document.getElementById("q").placeholder = t("search");
-  for (const [id, k] of [["t-new","newOnly"]]) document.getElementById(id).textContent = t(k);
+  document.getElementById("t-new").textContent = t("newOnly");
+  document.getElementById("t-old").textContent = t("hideOld").replace("{n}", OLD_MONTHS);
   buildSides();
   const src = document.getElementById("src"), cur = src.value; src.textContent = "";
   src.append(el("option", { value: "", text: t("allsrc") }));
@@ -563,9 +567,9 @@ function backToDefault() { localStorage.removeItem(CUSTOM_KEY); DATA = BUILTIN; 
 const SORTS = ["score", "price", "new"];
 const CITIES = ["Wrocław", "Warszawa", "Kraków", "Łódź", "Poznań", "Gdańsk", "Szczecin", "Bydgoszcz", "Lublin", "Białystok",
   "Katowice", "Gdynia", "Częstochowa", "Radom", "Rzeszów", "Toruń", "Kielce", "Olsztyn", "Opole", "Zielona Góra"];
-const SIDE_KEYS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
-const SIDE_LABEL = { ru: { n:"С", ne:"СВ", e:"В", se:"ЮВ", s:"Ю", sw:"ЮЗ", w:"З", nw:"СЗ" },
-                     en: { n:"N", ne:"NE", e:"E", se:"SE", s:"S", sw:"SW", w:"W", nw:"NW" } };
+const SIDE_KEYS = ["c", "n", "ne", "e", "se", "s", "sw", "w", "nw"];   // "c" = centre: within 1.5 km of it (lib.CENTRE_RADIUS_KM)
+const SIDE_LABEL = { ru: { c:"Центр", n:"С", ne:"СВ", e:"В", se:"ЮВ", s:"Ю", sw:"ЮЗ", w:"З", nw:"СЗ" },
+                     en: { c:"Centre", n:"N", ne:"NE", e:"E", se:"SE", s:"S", sw:"SW", w:"W", nw:"NW" } };
 const sidesSel = new Set();   // empty = every side
 function buildSides() {
   const box = document.getElementById("sides");
@@ -586,6 +590,7 @@ function shareUrl() {
   if (q) h.set("q", q);
   if (src) h.set("src", src);
   if ($("f-new").checked) h.set("new", "1");
+  if ($("f-old").checked) h.set("hideold", "1");
   if (sidesSel.size) h.set("sides", SIDE_KEYS.filter(k => sidesSel.has(k)).join(","));
   if (SORTS.includes(sort) && sort !== "score") h.set("sort", sort);
   return location.origin + location.pathname + "#" + h;
@@ -608,6 +613,7 @@ function applySharedLink() {
   $("q").value = (h.get("q") || "").slice(0, 100);
   const src = h.get("src"); $("src").value = src && DATA.sources.includes(src) ? src : "";
   $("f-new").checked = h.get("new") === "1";
+  $("f-old").checked = h.get("hideold") === "1";
   sidesSel.clear();
   // "north=1" is the old link format: it meant north and north-east
   const sides = h.has("sides") ? h.get("sides").split(",") : h.get("north") === "1" ? ["n", "ne"] : [];
@@ -698,7 +704,7 @@ document.getElementById("lang").onchange = e => { lang = e.target.value; localSt
 applyLang();           // fills the portal and sort lists the shared link's filters are set against
 applySharedLink();
 buildParams();
-for (const id of ["q","src","f-new","sort"]) document.getElementById(id).addEventListener("input", render);
+for (const id of ["q","src","f-new","f-old","sort"]) document.getElementById(id).addEventListener("input", render);
 window.addEventListener("hashchange", () => { applySharedLink(); buildParams(); render(); });
 render();
 </script>
